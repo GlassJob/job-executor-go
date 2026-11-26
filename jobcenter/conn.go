@@ -254,9 +254,7 @@ func (c *Client) doSyncRunning(ctx context.Context, writeCh chan writeReq) {
 		})
 	}
 	c.mu.Unlock()
-	if len(items) == 0 {
-		return
-	}
+	// 即使本地没有在跑的任务也要上报，让中心释放掉线前停在派发中的尝试。
 	// 清空陈旧 ack
 	select {
 	case <-c.syncAckCh:
