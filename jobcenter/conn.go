@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"runtime"
@@ -412,7 +413,40 @@ func (c *Client) doRegister(ctx context.Context, conn *websocket.Conn) error {
 		return fmt.Errorf("register rejected: %+v", ack.Error)
 	}
 	c.cfg.Logger.Info("registered", "accepted", len(ack.AcceptedJobs), "status", ack.InstanceStatus)
+	logRegisterAck(c.cfg.Logger, ack)
 	return nil
+}
+
+func logRegisterAck(log *slog.Logger, ack protocol.RegisterResponse) {
+	if log == nil {
+		return
+	}
+	for _, job := range ack.AcceptedJobs {
+		if job.DeclaredCron == nil && job.EffectiveCron == nil && job.Overwritten == nil {
+			continue
+		}
+		attrs := []any{"job_code", job.JobCode}
+		if job.DeclaredCron != nil {
+			attrs = append(attrs, "declared_cron", *job.DeclaredCron)
+		}
+		if job.EffectiveCron != nil {
+			attrs = append(attrs, "effective_cron", *job.EffectiveCron)
+		}
+		if job.Overwritten != nil {
+			attrs = append(attrs, "overwritten", *job.Overwritten)
+		}
+		log.Info("register cron", attrs...)
+	}
+	for _, w := range ack.Warnings {
+		attrs := []any{"code", w.Code}
+		if w.JobCode != "" {
+			attrs = append(attrs, "job_code", w.JobCode)
+		}
+		if w.Message != "" {
+			attrs = append(attrs, "message", w.Message)
+		}
+		log.Warn("register warning", attrs...)
+	}
 }
 
 func (c *Client) doUnregister(ctx context.Context, conn *websocket.Conn) error {
