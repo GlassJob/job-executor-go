@@ -34,7 +34,7 @@ func main() {
 		Credential:       os.Getenv("JC_CREDENTIAL"), // optional jcs_<id>.<secret>
 		Environment:      env("JC_ENVIRONMENT", "dev"),
 		InstanceKey:      env("JC_INSTANCE_KEY", "go-executor-1"),
-		Build:            jobcenter.BuildInfo{Version: "0.2.0", GitCommit: "example"},
+		Build:            jobcenter.BuildInfo{Version: "0.2.1", GitCommit: "example"},
 	}
 	if cfg.CredentialID == "" || cfg.CredentialSecret == "" {
 		if cfg.Credential == "" {
