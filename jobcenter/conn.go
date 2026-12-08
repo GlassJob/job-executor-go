@@ -412,9 +412,7 @@ func (c *Client) doRegister(ctx context.Context, conn *websocket.Conn) error {
 	if !ack.OK {
 		return fmt.Errorf("register rejected: %+v", ack.Error)
 	}
-	for _, item := range ack.Warnings {
-		c.cfg.Logger.Warn("register warning", "job_code", item.JobCode, "code", item.Code, "message", item.Message)
-	}
+	logRegisterAck(c.cfg.Logger, ack)
 	if len(ack.RejectedJobs) > 0 {
 		parts := make([]string, 0, len(ack.RejectedJobs))
 		for _, item := range ack.RejectedJobs {
@@ -424,7 +422,6 @@ func (c *Client) doRegister(ctx context.Context, conn *websocket.Conn) error {
 		return fmt.Errorf("register rejected jobs: %s", strings.Join(parts, "; "))
 	}
 	c.cfg.Logger.Info("registered", "accepted", len(ack.AcceptedJobs), "status", ack.InstanceStatus)
-	logRegisterAck(c.cfg.Logger, ack)
 	return nil
 }
 
