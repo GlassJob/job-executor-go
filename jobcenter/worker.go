@@ -68,12 +68,21 @@ func (c *Client) handleExecute(ex *protocol.TaskExecute) {
 		return
 	}
 
-	deadline, _ := time.Parse(protocol.TimeFormat, ex.DeadlineAt)
-	if deadline.IsZero() {
+	var deadline time.Time
+	if ex.DeadlineAt != "" {
+		deadline, _ = time.Parse(protocol.TimeFormat, ex.DeadlineAt)
+	}
+	if deadline.IsZero() && ex.TimeoutSeconds > 0 {
 		deadline = time.Now().Add(time.Duration(ex.TimeoutSeconds) * time.Second)
 	}
-	// 任务 ctx 挂在 client 生命周期上，与 WS 会话解耦。
-	jobCtx, cancel := context.WithDeadline(c.lifeContext(), deadline)
+	// 任务 ctx 挂在 client 生命周期上，与 WS 会话解耦。没有截止时间时不套超时。
+	var jobCtx context.Context
+	var cancel context.CancelFunc
+	if deadline.IsZero() {
+		jobCtx, cancel = context.WithCancel(c.lifeContext())
+	} else {
+		jobCtx, cancel = context.WithDeadline(c.lifeContext(), deadline)
+	}
 
 	c.mu.Lock()
 	c.running[ex.AttemptID] = &runningJob{
@@ -149,7 +158,7 @@ func (c *Client) handleExecute(ex *protocol.TaskExecute) {
 				panicStack = string(debug.Stack())
 			}
 		}()
-		return job.Handler(jobCtx, jc)
+		return job.handler(jobCtx, jc)
 	}()
 
 	// handler 返回（含 panic）后先 flush 日志，再发终态。

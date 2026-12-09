@@ -364,13 +364,23 @@ func (c *Client) doRegister(ctx context.Context, conn *websocket.Conn) error {
 	decls := make([]protocol.JobDecl, 0, len(jobs))
 	for _, j := range jobs {
 		d := protocol.JobDecl{
-			Code: j.Code, Name: j.Name, Description: j.Description, Handler: j.Code,
-			HandlerVersion: j.HandlerVersion, TimeoutSeconds: j.TimeoutSeconds,
-			MaxConcurrency: j.MaxConcurrency, ParamsSchema: j.InputSchema,
+			Code: j.code, Name: j.name, Description: j.description, Handler: j.code,
+			HandlerVersion: j.handlerVersion, MaxConcurrency: j.maxConcurrency, ParamsSchema: j.inputSchema,
 		}
-		if j.DefaultCron != "" {
-			cron := j.DefaultCron
+		if j.timeoutSeconds > 0 {
+			d.TimeoutSeconds = j.timeoutSeconds
+		}
+		if j.defaultCron != "" {
+			cron := j.defaultCron
 			d.DefaultCron = &cron
+		}
+		if tz := strings.TrimSpace(j.defaultTimezone); tz != "" {
+			d.DefaultTimezone = &tz
+		}
+		if j.dataScope != "" || j.compensation != "" || j.cancellable != nil {
+			d.Traits = &protocol.JobTraits{
+				DataScope: j.dataScope, Compensation: j.compensation, Cancellable: j.cancellable,
+			}
 		}
 		decls = append(decls, d)
 	}

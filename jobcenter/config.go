@@ -84,7 +84,7 @@ func (c *Config) defaults() error {
 		c.Build.Version = "0.0.0-dev"
 	}
 	if c.SDKVersion == "" {
-		c.SDKVersion = "0.2.2"
+		c.SDKVersion = "0.3.0"
 	}
 	if c.InstanceKey == "" {
 		host, _ := os.Hostname()

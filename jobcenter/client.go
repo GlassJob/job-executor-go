@@ -73,22 +73,22 @@ func NewClient(cfg Config) (*Client, error) {
 	return c, nil
 }
 
-func (c *Client) RegisterJob(j Job) error {
+func (c *Client) RegisterJob(j *Job) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if j.Code == "" || j.Handler == nil {
+	if j == nil || j.code == "" || j.handler == nil {
 		return fmt.Errorf("job code and handler are required")
 	}
-	if _, exists := c.jobs[j.Code]; exists {
-		return fmt.Errorf("duplicate job code: %s", j.Code)
+	if _, exists := c.jobs[j.code]; exists {
+		return fmt.Errorf("duplicate job code: %s", j.code)
 	}
-	if j.HandlerVersion == "" {
-		j.HandlerVersion = "1.0.0"
+	if j.handlerVersion == "" {
+		j.handlerVersion = "1.0.0"
 	}
-	if j.Name == "" {
-		j.Name = j.Code
+	if j.name == "" {
+		j.name = j.code
 	}
-	c.jobs[j.Code] = j
+	c.jobs[j.code] = *j
 	return nil
 }
 

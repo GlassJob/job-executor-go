@@ -60,16 +60,24 @@ type CapacityInfo struct {
 	MaxConcurrency int `json:"max_concurrency"`
 }
 
+type JobTraits struct {
+	DataScope    string `json:"data_scope,omitempty"`
+	Compensation string `json:"compensation,omitempty"`
+	Cancellable  *bool  `json:"cancellable,omitempty"`
+}
+
 type JobDecl struct {
-	Code           string          `json:"job_code"`
-	Name           string          `json:"job_name"`
-	Description    string          `json:"description,omitempty"`
-	Handler        string          `json:"handler,omitempty"`
-	HandlerVersion string          `json:"handler_version"`
-	DefaultCron    *string         `json:"default_cron,omitempty"`
-	TimeoutSeconds int             `json:"timeout_seconds,omitempty"`
-	MaxConcurrency int             `json:"max_concurrency,omitempty"`
-	ParamsSchema   json.RawMessage `json:"params_schema,omitempty"`
+	Code            string          `json:"job_code"`
+	Name            string          `json:"job_name"`
+	Description     string          `json:"description,omitempty"`
+	Handler         string          `json:"handler,omitempty"`
+	HandlerVersion  string          `json:"handler_version"`
+	DefaultCron     *string         `json:"default_cron,omitempty"`
+	DefaultTimezone *string         `json:"default_timezone,omitempty"`
+	TimeoutSeconds  int             `json:"timeout_seconds,omitempty"`
+	MaxConcurrency  int             `json:"max_concurrency,omitempty"`
+	ParamsSchema    json.RawMessage `json:"params_schema,omitempty"`
+	Traits          *JobTraits      `json:"traits,omitempty"`
 }
 
 type RegisterRequest struct {
@@ -140,8 +148,8 @@ type TaskExecute struct {
 	Params         json.RawMessage `json:"params"`
 	State          json.RawMessage `json:"state"`
 	StateVersion   uint64          `json:"state_version"`
-	TimeoutSeconds int             `json:"timeout_seconds"`
-	DeadlineAt     string          `json:"deadline_at"`
+	TimeoutSeconds int             `json:"timeout_seconds,omitempty"`
+	DeadlineAt     string          `json:"deadline_at,omitempty"`
 	TriggerType    string          `json:"trigger_type,omitempty"`
 	HandlerVersion string          `json:"handler_version,omitempty"`
 }

@@ -11,16 +11,40 @@ import (
 type JobHandler func(ctx context.Context, job *JobContext) error
 
 type Job struct {
-	Code           string
-	Name           string
-	Description    string
-	HandlerVersion string
-	DefaultCron    string
-	TimeoutSeconds int
-	MaxConcurrency int
-	InputSchema    json.RawMessage
-	Handler        JobHandler
+	code            string
+	name            string
+	description     string
+	handlerVersion  string
+	defaultCron     string
+	defaultTimezone string
+	timeoutSeconds  int
+	maxConcurrency  int
+	inputSchema     json.RawMessage
+	handler         JobHandler
+	dataScope       string
+	compensation    string
+	cancellable     *bool
 }
+
+func NewJob(code string, handler JobHandler) *Job {
+	return &Job{code: code, name: code, handlerVersion: "1.0.0", handler: handler}
+}
+
+func (j *Job) Version(v string) *Job           { j.handlerVersion = v; return j }
+func (j *Job) Name(name string) *Job           { j.name = name; return j }
+func (j *Job) Description(text string) *Job    { j.description = text; return j }
+func (j *Job) Cron(expr string) *Job           { j.defaultCron = expr; return j }
+func (j *Job) Timezone(zone string) *Job       { j.defaultTimezone = zone; return j }
+func (j *Job) Timeout(seconds int) *Job        { j.timeoutSeconds = seconds; return j }
+func (j *Job) MaxConcurrency(n int) *Job       { j.maxConcurrency = n; return j }
+func (j *Job) Schema(raw json.RawMessage) *Job { j.inputSchema = raw; return j }
+func (j *Job) Full() *Job                      { j.dataScope = "full"; return j }
+func (j *Job) Incremental() *Job               { j.dataScope = "incremental"; return j }
+func (j *Job) Mixed() *Job                     { j.dataScope = "mixed"; return j }
+func (j *Job) BuiltinCompensation() *Job       { j.compensation = "builtin"; return j }
+func (j *Job) NoCompensation() *Job            { j.compensation = "none"; return j }
+func (j *Job) Cancellable() *Job               { v := true; j.cancellable = &v; return j }
+func (j *Job) NotCancellable() *Job            { v := false; j.cancellable = &v; return j }
 
 type JobContext struct {
 	ExecutionID   string
