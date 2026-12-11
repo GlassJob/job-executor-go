@@ -56,11 +56,32 @@ func main() {
 - `Cron`：6 段，从秒开始，例如 `0 0 2 * * *` 表示每天 2:00。
 - `Timezone`：例如 `Asia/Shanghai`。不填则按任务中心的默认时区。
 - `Timeout`：秒数。不调用就是不超时。
+- `Schema`：任务参数的 JSON Schema（`params_schema`）。管理端按它渲染触发表单，中心按它校验参数。类型、`x-ui`、日期 `valueFormat` 等完整约定见任务中心文档 [params_schema 编写指南](https://github.com/GlassJob/job-center/blob/main/docs/params-schema.md)。
 - `Incremental` / `Full` / `Mixed`：数据范围。增量或混合任务会禁止并发，并用游标补偿。
 - `BuiltinCompensation`：错过的触发只补跑一次，失败最多再试 3 次。`NoCompensation` 则跳过、不重试。不调用这两项，中心不改错过策略。
 - `Cancellable`：处理函数会在 `ctx.Done()` 时停下来。不调用时，已经派发出去的执行不能从管理端取消。
 
 函数返回 `nil` 表示成功。普通错误不会自动重试；需要重试时返回 `jobcenter.Retryable(err, "错误码")`。明确不要重试时用 `jobcenter.NonRetryable(err, "错误码")`。平台是否重试还要看上面的补偿方式。
+
+### 声明参数 Schema
+
+```go
+_ = client.RegisterJob(jobcenter.NewJob("instock.sync", handle).
+	Name("入库同步").
+	Schema(json.RawMessage(`{
+		"type": "object",
+		"properties": {
+			"start": {
+				"type": "string",
+				"format": "date-time",
+				"x-ui": {"props": {"valueFormat": "YYYY-MM-DD HH:mm:ss"}}
+			}
+		},
+		"additionalProperties": false
+	}`)))
+```
+
+写法说明与全部支持的类型见 [params_schema 编写指南](https://github.com/GlassJob/job-center/blob/main/docs/params-schema.md)。
 
 ## 要填的配置
 
