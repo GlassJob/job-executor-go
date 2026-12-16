@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"runtime"
 	"strings"
 	"time"
 
@@ -64,11 +63,9 @@ func (c *Config) defaults() error {
 	if c.Environment == "" {
 		c.Environment = "dev"
 	}
-	if c.MaxConcurrency <= 0 {
-		c.MaxConcurrency = runtime.NumCPU()
-		if c.MaxConcurrency < 1 {
-			c.MaxConcurrency = 1
-		}
+	// MaxConcurrency <= 0 表示不限制；需要限流时显式配置正整数。
+	if c.MaxConcurrency < 0 {
+		c.MaxConcurrency = 0
 	}
 	if c.ShutdownTimeout <= 0 {
 		c.ShutdownTimeout = 30 * time.Second
@@ -84,7 +81,7 @@ func (c *Config) defaults() error {
 		c.Build.Version = "0.0.0-dev"
 	}
 	if c.SDKVersion == "" {
-		c.SDKVersion = "0.3.0"
+		c.SDKVersion = "0.3.1"
 	}
 	if c.InstanceKey == "" {
 		host, _ := os.Hostname()

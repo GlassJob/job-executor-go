@@ -28,7 +28,7 @@ func (c *Client) initWorkerState() {
 	if c.cancelRequested == nil {
 		c.cancelRequested = make(map[string]bool)
 	}
-	if c.globalSem == nil {
+	if c.globalSem == nil && c.cfg.MaxConcurrency > 0 {
 		c.globalSem = make(chan struct{}, c.cfg.MaxConcurrency)
 	}
 }
@@ -58,14 +58,16 @@ func (c *Client) handleExecute(ex *protocol.TaskExecute) {
 		return
 	}
 
-	select {
-	case c.globalSem <- struct{}{}:
-	default:
-		c.publishSoft(protocol.TypeTaskExecuteAck, protocol.TaskExecuteAck{
-			AttemptID: ex.AttemptID, LeaseToken: lease, Accepted: false,
-			Error: &protocol.ErrorBody{Code: "CAPACITY_FULL", Message: "max concurrency reached"},
-		})
-		return
+	if c.globalSem != nil {
+		select {
+		case c.globalSem <- struct{}{}:
+		default:
+			c.publishSoft(protocol.TypeTaskExecuteAck, protocol.TaskExecuteAck{
+				AttemptID: ex.AttemptID, LeaseToken: lease, Accepted: false,
+				Error: &protocol.ErrorBody{Code: "CAPACITY_FULL", Message: "max concurrency reached"},
+			})
+			return
+		}
 	}
 
 	var deadline time.Time
@@ -222,7 +224,9 @@ func (c *Client) handleExecute(ex *protocol.TaskExecute) {
 	delete(c.running, ex.AttemptID)
 	c.mu.Unlock()
 	cancel()
-	<-c.globalSem
+	if c.globalSem != nil {
+		<-c.globalSem
+	}
 	c.inFlight.Add(-1)
 }
 

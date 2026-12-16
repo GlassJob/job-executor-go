@@ -58,6 +58,10 @@ func NewClient(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("pending store: %w", err)
 	}
+	var globalSem chan struct{}
+	if cfg.MaxConcurrency > 0 {
+		globalSem = make(chan struct{}, cfg.MaxConcurrency)
+	}
 	c := &Client{
 		cfg:             cfg,
 		jobs:            make(map[string]Job),
@@ -65,7 +69,7 @@ func NewClient(cfg Config) (*Client, error) {
 		running:         make(map[string]*runningJob),
 		seenAttempts:    make(map[string]time.Time),
 		cancelRequested: make(map[string]bool),
-		globalSem:       make(chan struct{}, cfg.MaxConcurrency),
+		globalSem:       globalSem,
 		pending:         pending,
 		syncAckCh:       make(chan *protocol.TaskSyncRunningAck, 1),
 	}
